@@ -1,6 +1,7 @@
 // Welcome questions, My plan, Today.
 import {S,save,status,replaceAll,readBackup,flush} from './store.js';
 import * as E from './engine.js';
+import {on as online,info} from './cloud.js';
 import * as U from './ui.js';
 const {SCR,ACT,LANE,V:_,esc,ic,at,btn,lk,item,chip,seg,bar,foot,C,go,draw,toast,day,today,goal,pl,hm,plur}=U;
 const L=(a)=>a.map(x=>Array.isArray(x)?x:[x,x[0].toUpperCase()+x.slice(1)]);
@@ -25,7 +26,7 @@ const homeHelp=`<div class="pics"><div>${ic('share')}<p>1. Tap Share in Safari</
 export const place=()=>({islands:'the islands',unknown:'Spain','somewhere else':'Spain'}[S.profile.where]||S.profile.where||'Spain');
 SCR.welcome=(st)=>{const p=S.profile,i=S.misc.step??-1;
   if(i<0){const tab=isPhone()&&!standalone();return {bare:1,h:`<div class="st" style="margin:auto 0;gap:18px"><h1>Español a diario</h1><p>Spanish from Spain, a little every day: cards, listening and talking. First, a few questions, about 3 minutes. No answer is wrong.</p>
-    ${tab?`<div class="card"><h2>Put it on your Home Screen first</h2>${homeHelp}<p class="q">Progress made in this Safari tab does not move over by itself.</p></div>`:''}</div>${foot(btn(tab?'Go on here anyway':'Start','wStart')+`<button class="lk" style="justify-content:center" ${at('go','restore')}>I have a backup</button>`)}`}}
+    ${tab?`<div class="card"><h2>Put it on your Home Screen first</h2>${homeHelp}<p class="q">${online()?'Your progress moves over by itself.':'Progress made in this Safari tab does not move over by itself.'}</p></div>`:''}${online()?'<p class="q">Your progress is kept on this phone and in a locked online copy. On a new phone, tap your link again and it is all back.</p>':''}</div>${foot(btn(tab?'Go on here anyway':'Start','wStart')+`<button class="lk" style="justify-content:center" ${at('go','restore')}>I have a backup</button>`)}`}}
   const q=QS[i],v=p[q.k]??DEF[q.k];let b='';
   if(q.t==='text')b=`<input type="text" id="wt" aria-label="${q.q}" maxlength="40" autocomplete="given-name" value="${esc(v||'')}">`;
   if(q.t==='month')b=`<input type="month" id="wm" aria-label="Month" min="${today().slice(0,7)}" placeholder="2027-04" value="${esc(v&&v!=='unknown'?v:'')}">${chip('I don’t know yet','wPick','unknown',v==='unknown')}`;
@@ -56,7 +57,7 @@ SCR.editq=(st,k)=>{const i=QS.findIndex(q=>q.k===k);if(S.misc.step!==i){S.misc.s
 Object.assign(ACT,{editQ(k){S.misc.prev=S.misc.step;go('editq',k)},editDone(){const t=U.$('#wt'),m=U.$('#wm');if(t)wset(t.value.trim().slice(0,40));if(m){const v=m.value.trim();if(v&&!/^20\d\d-(0[1-9]|1[0-2])$/.test(v))return toast('Write it like 2027-04.');if(v)wset(v)}delete S.settings.new;S.misc.step=QS.length;save('misc','profile','settings');U.back()},
   planGo(){if(S.profile.level==='some'&&!S.misc.checked)return go('levelcheck');firstRun()}});
 export function firstRun(){if(isPhone()&&!standalone()&&!S.misc.home)return go('addhome');if(!S.misc.first5)return go('review','first');go('today',undefined,{root:true})}
-SCR.addhome=()=>({t:'Add to Home Screen',h:`<div class="card"><h2>Keep your progress safe</h2>${homeHelp}<p>Progress in this Safari tab does not move over by itself. Copy it, then paste it in the new app under “I have a backup”.</p>${btn('Copy my answers','copyBackup',undefined,'s')}</div>${foot(btn('Go on here','homeOk'))}`});
+SCR.addhome=()=>({t:'Add to Home Screen',h:`<div class="card"><h2>Keep your progress safe</h2>${homeHelp}${online()?'<p>Your answers move over by themselves.</p>':`<p>Progress in this Safari tab does not move over by itself. Copy it, then paste it in the new app under “I have a backup”.</p>${btn('Copy my answers','copyBackup',undefined,'s')}`}</div>${foot(btn('Go on here','homeOk'))}`});
 ACT.homeOk=()=>{S.misc.home=1;save('misc');firstRun()};
 SCR.levelcheck=st=>{st.l??=C.core.words.filter(w=>w.pk==='core'&&!w.f).filter((w,i)=>i%7===3).slice(0,20);st.i??=0;st.busy=true;const w=st.l[st.i];return {t:'What do you know?',h:`${bar(st.i/st.l.length*100)}<div class="label"><p class="w">${U.show(w.es)}</p>${st.o?`<h2>${esc(w.en)}</h2><p class="ja">${esc(w.ja)}</p>`:''}</div>`+foot(st.o?`<div class="row">${btn('I didn’t know','lcA',0,'s')}${btn('I knew it','lcA',1)}</div>`:btn('Show meaning','lcO'))}};
 Object.assign(ACT,{lcO(){U.V.st.o=1;draw()},lcA(v){const st=U.V.st,w=st.l[st.i],all=C.core.words.filter(x=>x.pk==='core');
@@ -77,7 +78,7 @@ SCR.today=()=>{const p=S.profile,h=new Date().getHours(),d=day(),P=progress(),g=
   <details class="card"><summary>Extras${ic('down')}</summary>${item('Lesson',ACT.nextLesson().t,'go',ACT.nextLesson().go)}${item('Grammar cards','Build, type, say','go','grammar')}${item('Sounds','l and r, z and s','go','sounds')}${item('Quick replies','Answer within 5 seconds','go','replies')}</details>
   <div class="st" style="gap:0">${backupDue()?lk('Save a backup file, it has been a week','go','backup'):''}${lk('Add a word I heard','go','addword')}${d.pause?'<p class="q">Paused today. Your streak is safe.</p>':lk('Pause today','pause')}</div>`}};
 const realWeek=()=>(S.misc.people||[]).filter(x=>E.daysBetween(x.d,today())<7).length;
-export const backupDue=()=>Object.keys(S.cards).length>20&&E.daysBetween(S.misc.exported||S.profile.start||today(),today())>=7;
+export const backupDue=()=>!(online()&&Date.now()-info().at<7*E.DAY)&&Object.keys(S.cards).length>20&&E.daysBetween(S.misc.exported||S.profile.start||today(),today())>=7;
 export const monday=()=>{const k=today(),w=(new Date(k+'T12:00:00Z').getUTCDay()+6)%7;return E.addDays(k,-w)};
 function week(){const m=monday(),D=[...Array(7)].map((_,i)=>S.days[E.addDays(m,i)]),g=E.sized(pl()),lv=(d,k)=>{if(!d)return'';const v=d[k]/60;return v>=g[k]*.8?'y':v>0||k==='c'&&d.ans>0?'h':''},T=D.reduce((a,d)=>a+(d?d.c+d.l+d.t:0),0),full=D.every(d=>E.active(d));
   if(full)return `<div class="sleeve"><div class="vinyl"></div><div><h3>Seven days, one record</h3><p style="color:var(--bq)">${hm(T)} of Spanish this week.</p></div></div>`;

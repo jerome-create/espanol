@@ -7,6 +7,7 @@ export let S=blank();
 export const status={ok:true,msg:'',mem:false,at:0,repaired:null};
 let db,dirty=new Set,dirtyC=new Set,timer,chan,onOther=()=>{},onStatus=()=>{},busy=Promise.resolve();
 export const setHooks=(a,b)=>{onOther=a;onStatus=b};
+let changed=()=>{};export const setChanged=f=>{changed=f};
 const rq=r=>new Promise((y,n)=>{r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error)});
 const DB=self.__db||'espanol-a-diario';
 // Steps that lift old data to the newest form. Never remove one.
@@ -27,16 +28,18 @@ export async function load(){
   return S}
 export function save(...keys){for(const k of keys)k.startsWith('card:')?dirtyC.add(k.slice(5)):dirty.add(k);clearTimeout(timer);timer=setTimeout(flush,0)}
 export function flush(){return busy=busy.then(async()=>{
-  if(!dirty.size&&!dirtyC.size||!db)return;const a=[...dirty],c=[...dirtyC];dirty.clear();dirtyC.clear();
+  if(!dirty.size&&!dirtyC.size)return;if(!db){dirty.clear();dirtyC.clear();S.meta.at=Date.now();return changed()}const a=[...dirty],c=[...dirtyC];dirty.clear();dirtyC.clear();S.meta.at=Date.now();
   try{await new Promise((y,n)=>{const t=db.transaction(['kv','cards'],'readwrite');t.oncomplete=y;t.onerror=t.onabort=()=>n(t.error||Error('save failed'));
       if(self.__failSave)throw Object.assign(Error('full'),{name:'QuotaExceededError'});
       if(!a.includes('meta'))a.push('meta');for(const k of a)t.objectStore('kv').put(S[k],k);for(const k of c)S.cards[k]?t.objectStore('cards').put(S.cards[k],k):t.objectStore('cards').delete(k)});
-    const was=status.ok;status.ok=true;status.msg='';status.at=Date.now();chan?.postMessage(1);if(!was)onStatus()}
+    const was=status.ok;status.ok=true;status.msg='';status.at=Date.now();chan?.postMessage(1);changed();if(!was)onStatus()}
   catch(e){a.forEach(k=>dirty.add(k));c.forEach(k=>dirtyC.add(k));status.ok=false;status.msg=e?.name==='QuotaExceededError'?'Not saved: the phone is full. Free some space, then tap Try again.':'Not saved yet. Tap Try again.';if(e?.name==='InvalidStateError'){try{db=await open()}catch{}}onStatus()}})}
 async function writeAll(){await flush();await new Promise((y,n)=>{const t=db.transaction(['kv','cards'],'readwrite');t.oncomplete=y;t.onerror=t.onabort=()=>n(t.error);const kv=t.objectStore('kv'),cs=t.objectStore('cards');kv.clear();cs.clear();for(const k of KEYS)kv.put(S[k],k);for(const k in S.cards)cs.put(S.cards[k],k)});chan?.postMessage(1)}
 export async function snaps(){if(!db)return [];const t=db.transaction('snaps').objectStore('snaps'),[k,v]=await Promise.all([rq(t.getAllKeys()),rq(t.getAll())]);return k.map((d,i)=>({day:d,data:v[i]})).reverse()}
 export async function snapshot(){if(!db||!Object.keys(S.profile).length)return;try{const k=dayKey(),have=await snaps();if(have.some(x=>x.day===k))return;const t=db.transaction('snaps','readwrite'),o=t.objectStore('snaps');o.put(JSON.stringify(S),k);for(const x of have.slice(6))o.delete(x.day);await new Promise(y=>{t.oncomplete=y;t.onerror=t.onabort=y})}catch{}}
 export const exportText=()=>JSON.stringify({app:'espanol-a-diario',saved:new Date().toISOString(),...S});
 export function readBackup(text){const s=JSON.parse(text);delete s.app;delete s.saved;return upgrade(s)}
-export async function replaceAll(s){if(db){const t=db.transaction('snaps','readwrite');t.objectStore('snaps').put(JSON.stringify(S),dayKey());await new Promise(y=>{t.oncomplete=t.onerror=t.onabort=y})}S=s;if(db)await writeAll()}
+export async function replaceAll(s){if(db){const t=db.transaction('snaps','readwrite');t.objectStore('snaps').put(JSON.stringify(S),dayKey());await new Promise(y=>{t.oncomplete=t.onerror=t.onabort=y})}S=s;S.meta.at=Date.now();if(db)await writeAll();changed()}
+// Take over a state that came from the online copy. S changes at once; the old one stays as today's copy.
+export async function adopt(s){const old=JSON.stringify(S),was=Object.keys(S.profile).length;S=s;if(!db)return;if(was)try{const t=db.transaction('snaps','readwrite');t.objectStore('snaps').put(old,dayKey());await new Promise(y=>{t.oncomplete=t.onerror=t.onabort=y})}catch{}await writeAll()}
 export async function wipe(){S=blank();if(db)await writeAll()}

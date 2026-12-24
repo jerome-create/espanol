@@ -8,9 +8,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Español"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#F0EEF5">
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icons/180.png"><link rel="icon" href="icons/192.png">
+<link rel="apple-touch-icon" href="icons/180.png"><link rel="icon" href="icons/192.png">
 <link rel="stylesheet" href="css/app.css">
-<script>try{var t=localStorage.getItem('ead-theme');if(t==='dark'||t!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<script>/* A personal link keeps its code after the #. Then no manifest: the Home Screen icon must open this exact address. */
+(function(){var c;try{var m=location.hash.match(/[#&]k=([\w-]{16,64})/);c=m&&m[1];if(c)localStorage.setItem('ead-code',c);else if(c=localStorage.getItem('ead-code'))history.replaceState(null,'','#k='+c)}catch(e){}if(!c){var l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.append(l)}})();
+try{var t=localStorage.getItem('ead-theme');if(t==='dark'||t!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.dataset.theme='dark'}catch(e){}</script>
 </head>
 <body>
 <div id="app"><header id="top"></header><main id="main" tabindex="-1"><p class="q c" style="padding-top:30vh">Español a diario</p></main><nav id="nav" aria-label="Main" hidden></nav></div>

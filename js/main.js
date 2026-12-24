@@ -1,5 +1,6 @@
 // Start-up, taps, time counting, offline files.
 import {S,load,save,flush,setHooks,snapshot,status} from './store.js';
+import * as cloud from './cloud.js';
 import * as E from './engine.js';
 import * as U from './ui.js';
 import {initAudio,reach,tidy,playing,packOf,stop,unlock} from './audio.js';
@@ -15,7 +16,7 @@ document.addEventListener('change',ev=>{if(ev.target.matches('input[type=file][d
 document.addEventListener('keydown',ev=>{last=Date.now();if(ev.key==='Escape')U.closeSheet();if(U.V.n==='review'&&!ev.target.matches('input,textarea,button')){if(ev.key===' '){ev.preventDefault();ACT.flip()}if('1234'.includes(ev.key)&&U.V.st.ch)ACT.grade(+ev.key-1)}});
 addEventListener('noaudio',ev=>toast(ev.detail==='tap'?'Tap play to hear it.':ev.detail==='offline'?'This sound is not on your phone yet. Go online once.':'The sound did not load. Try again.'));
 addEventListener('error',ev=>{if(ev.message&&!/ResizeObserver/.test(ev.message))U.oops(ev.error||Error(ev.message))});
-addEventListener('unhandledrejection',ev=>{ev.preventDefault();U.oops(ev.reason)});
+addEventListener('unhandledrejection',ev=>{ev.preventDefault();if(!/Context is stopped/.test(ev.reason?.message))U.oops(ev.reason)}); // that one only means: the page is closing
 let day0=E.dayKey();
 setInterval(()=>{const k=E.dayKey();if(k!==day0){day0=k;snapshot();if(!U.inSession())draw()}
   if(document.hidden)return;const l=U.LANE[U.V.n];if(l&&(playing||Date.now()-last<45000))U.addTime(l,5)},5000);
@@ -25,12 +26,16 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener?.('change',theme);
 function index(){C.byId=Object.fromEntries(C.core.words.map(w=>[w.id,w]));applyEdits()}
 /* keep the sounds she is about to need on the phone */
 let pf;ACT.prefetch=()=>{clearTimeout(pf);pf=setTimeout(()=>{if(navigator.onLine===false||!C.core)return;const p=new Set,o=order();for(const w of o.filter(w=>S.cards[w.id+'|a']))p.add(packOf(w.a));let n=0;for(const w of o)if(!S.cards[w.id+'|a']&&n++<40)p.add(packOf(w.a));for(const l of C.core.lessons.filter(l=>S.lessons[l.id]?.done).concat(C.core.lessons.filter(l=>!S.lessons[l.id]?.done).slice(0,2)))p.add(packOf(l.d[0][3]));const st=C.core.stories;for(const s of st.filter(s=>S.eps[s.id]?.n).concat(st.filter(s=>!S.eps[s.id]?.n).slice(0,3)))p.add(packOf(s.l[0][3]));['snd0','r0','num'].forEach(x=>p.add(x));reach([...p])},2500)};
+function home(){const p=S.misc;if(!p.welcomed){if(!(p.step>=0&&p.step<13))p.step=-1;go('welcome',undefined,{root:true})}else if(!p.first5&&!Object.keys(S.cards).length)go('plan',undefined,{root:true});else go('today',undefined,{root:true})}
 (async()=>{try{
   setHooks(()=>{index();theme();if(!U.inSession())draw()},()=>draw());
-  const [core,au]=await Promise.all([U.json('data/core.json'),U.json('data/audio.json'),load()]);C.core=core;initAudio(au);index();theme();await snapshot();
-  self.__app={S:()=>S,U,E,flush};
+  cloud.init({busy:()=>U.inSession()||!!document.activeElement?.matches('input:not([type=file]),textarea'),adopted(){if(!C.core)return;index();theme();if(S.misc.welcomed&&['welcome','plan','addhome'].includes(U.V.n))return home();if(!U.inSession())draw()},told(){if(['backup','phone'].includes(U.V.n)&&!document.activeElement?.matches('input,textarea'))draw()}});
+  const [core,au]=await Promise.all([U.json('data/core.json'),U.json('data/audio.json'),load()]);C.core=core;initAudio(au);index();theme();if(status.repaired)cloud.forget();await snapshot();
+  self.__app={S:()=>S,U,E,flush,cloud};
+  if(cloud.on()&&!cloud.weight(S)){U.$('#main').innerHTML='<p class="q c" style="padding-top:30vh">Looking for your progress…</p>';await Promise.race([cloud.sync(),new Promise(y=>setTimeout(y,9000))])}
+  else setTimeout(cloud.sync,400);
   if(status.repaired)setTimeout(()=>toast(status.repaired==='none'?'The saved data was damaged and no copy was left.':'Repaired from the copy of '+status.repaired+'.'),500);
-  const p=S.misc;if(!p.welcomed){if(p.step>=0&&p.step<13)go('welcome',undefined,{root:true});else{p.step=-1;go('welcome',undefined,{root:true})}}else if(!p.first5&&!Object.keys(S.cards).length)go('plan',undefined,{root:true});else go('today',undefined,{root:true});
+  home();
   document.documentElement.dataset.ready='1';try{navigator.storage?.persist?.()}catch{}
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   ACT.prefetch();setTimeout(tidy,9000);setTimeout(()=>U.need('more').catch(()=>{}),1500);setTimeout(()=>U.need('pods').catch(()=>{}),3000);

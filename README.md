@@ -25,6 +25,18 @@ To update: copy the new files over the old ones and push again. Phones fetch the
 
 Safari > Share > Add to Home Screen > Add. Open it from the new icon from then on. Progress in the Safari tab does not move over by itself.
 
+## Her online copy
+
+Progress is always saved on the phone. With a personal link (`.../espanol/?openExternalBrowser=1#k=CODE`) it is also saved online by itself, in a Firebase Realtime Database.
+
+- The code after `#` never goes to GitHub or Firebase. The app locks everything with it (AES) before sending. Firebase holds unreadable text, stored under the SHA-256 of the code.
+- `js/cloud.js`: `BASE` is the database address. Empty means no online copy.
+- Rules: only the listed ids can be read or written, and every save must be number + 1, so an old phone can never overwrite a newer one. If two phones went on apart, the app joins them and keeps the most from both.
+- Seven daily copies are kept under `h/`.
+- No manifest is used with a personal link, because the Home Screen icon must open the exact address with the code.
+- Lost link means lost online copy. Nobody can recover the code. The phone keeps its own progress.
+- Test: `python3 tests/cloud.py webkit` (needs the Firebase database emulator on port 9100).
+
 ## Folders
 
 | Folder | What |
