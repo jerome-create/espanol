@@ -6,7 +6,7 @@ import {play,stop,kept} from './audio.js';
 import {addMine,state} from './cards.js';
 import {place,dateOf,backupDue,monday,standalone} from './start.js';
 const {SCR,ACT,esc,ic,at,btn,lk,item,chip,pb,seg,bar,foot,C,go,draw,toast,day,today,W,choice,shuffle,quiz,quizView,qStart,exItem}=U;
-export const VERSION='1.0.0';
+export const VERSION='1.0.1';
 const PARTS=['','Meet someone','Get what you want','Daily life','Taste and people','The past','Going out','In the clothes shop','Settling in','Tell a story','Get the job','About other people','Advice and favours','What if, and wishes','Opinions','Sound like a friend'];
 const partOf=l=>+l.id.split('-')[0];
 const parts=()=>E.partOrder(E.firstPart(S.profile,S.settings.first),[...new Set(C.core.lessons.map(partOf))]);

@@ -16,9 +16,9 @@ export const QS=[
  {k:'more',q:'What do you want more of?',why:'Splits your minutes. Each part stays at 20% or more.',o:L([['balanced','Balanced (suggested)'],['talking','More talking'],['listening','More listening'],['words','More words']])},
  {k:'new',q:'How many new words a day?',why:'More new words means more reviews later.',t:'new'},
  {k:'love',q:'What do you love?',why:'Chooses word packs and talk topics.',m:1,o:L(['clothes','vintage','R&B','hip-hop','UK garage','clubs','food','film','art','sport']),add:1},
- {k:'talkBy',q:'How do you want to practise talking?',why:'Sets up the Talk tab.',m:1,o:L([['ai-voice','AI by voice'],['ai-text','AI by text'],['people','Real people'],['solo','Alone, out loud']]),ai:1},
+ {k:'talkBy',q:'How do you want to practise talking?',why:'Sets up the Talk tab.',m:1,o:L([['ai-voice','AI by voice'],['ai-text','AI by text'],['people','Real people'],['solo','Alone, out loud']])},
  {k:'correct',q:'How should I correct you?',why:'Changes accents, second tries and the talk prompt.',o:L([['gently','Gently'],['normal','Normal'],['strictly','Strictly']])}];
-const DEF={love:['clothes','vintage','R&B','hip-hop','UK garage'],mins:'30',days:6,more:'balanced',new:'10',correct:'normal',talkBy:['ai-voice'],ai:'ChatGPT',level:'none'};
+const DEF={love:['clothes','vintage','R&B','hip-hop','UK garage'],mins:'30',days:6,more:'balanced',new:'10',correct:'normal',talkBy:['ai-voice'],level:'none'};
 export const standalone=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
 export const isPhone=()=>/iPhone|iPad|iPod/.test(navigator.userAgent);
 const homeHelp=`<div class="pics"><div>${ic('share')}<p>1. Tap Share in Safari</p></div><div>${ic('plus')}<p>2. Tap Add to Home Screen</p></div></div><p>3. Open the app from its new icon and go on there.</p>`;
@@ -31,14 +31,14 @@ SCR.welcome=(st)=>{const p=S.profile,i=S.misc.step??-1;
   if(q.t==='month')b=`<input type="month" id="wm" aria-label="Month" min="${today().slice(0,7)}" placeholder="2027-04" value="${esc(v&&v!=='unknown'?v:'')}">${chip('I don’t know yet','wPick','unknown',v==='unknown')}`;
   if(q.t==='mins')b=`<div class="wrap">${E.MINUTES.map(m=>chip(m+' min','wPick',m,+v===m)).join('')}</div><h3>Days a week</h3><div class="wrap">${[3,4,5,6,7].map(d=>chip(d,'wDays',d,+(p.days??DEF.days)===d)).join('')}</div>`;
   if(q.t==='new'){const n=+v,x=E.plan({...p,new:n}),to=dateOf(p);b=`<div class="wrap">${E.NEWS.map(m=>chip(m+(m===10?' (suggested)':''),'wPick',m,n===m)).join('')}</div><div class="board">${to?`<p><span class="num big hi">${E.wordsBy(x,today(),to,C.core.words.length)}</span> words met by the day you go</p>`:`<p><span class="num big hi">${E.wordsBy(x,today(),E.addDays(today(),182),C.core.words.length)}</span> words met in half a year</p>`}<p class="q">About ${x.review} minutes of reviews a day later on.</p></div>`}
-  if(q.o)b=(q.m?`<div class="wrap">`:'<div class="st">')+[...q.o,...(q.add?(v||[]).filter(x=>!q.o.some(o=>o[0]===x)).map(x=>[x,x]):[])].map(([k,t])=>q.m?chip(esc(t),'wPick',k,(v||[]).includes(k)):`<button class="opt" ${at('wPick',k)} aria-pressed="${v===k}">${esc(t)}</button>`).join('')+'</div>'+(q.add?`<form class="row" ${at('wAdd')}><input class="g" type="text" id="wa" maxlength="30" placeholder="Add your own" aria-label="Add your own"><button class="btn s a">Add</button></form>`:'')+(q.ai&&(v||[]).some(x=>x.startsWith('ai'))?`<h3>Which AI?</h3><div class="wrap">${['ChatGPT','Gemini','Other'].map(a=>chip(a,'wAi',a,(p.ai||DEF.ai)===a)).join('')}</div>`:'');
+  if(q.o)b=(q.m?`<div class="wrap">`:'<div class="st">')+[...q.o,...(q.add?(v||[]).filter(x=>!q.o.some(o=>o[0]===x)).map(x=>[x,x]):[])].map(([k,t])=>q.m?chip(esc(t),'wPick',k,(v||[]).includes(k)):`<button class="opt" ${at('wPick',k)} aria-pressed="${v===k}">${esc(t)}</button>`).join('')+'</div>'+(q.add?`<form class="row" ${at('wAdd')}><input class="g" type="text" id="wa" maxlength="30" placeholder="Add your own" aria-label="Add your own"><button class="btn s a">Add</button></form>`:'');
   return {t:`<span class="num">${i+1} of ${QS.length}</span>`,h:`${bar((i+1)/QS.length*100)}<div class="st"><h1>${q.q}</h1><p class="q">${q.why}</p></div>${b}`+foot(`<div class="row">${btn('Skip','wSkip',undefined,'s')}${btn('Next','wNext')}</div>`)}};
 const wv=()=>{const q=QS[S.misc.step];return q&&(S.profile[q.k]??DEF[q.k])};
 const wset=v=>{S.profile[QS[S.misc.step].k]=v;save('profile')};
 function step(d){S.misc.step=(S.misc.step??-1)+d;save('misc');if(S.misc.step>=QS.length){for(const k in DEF)S.profile[k]??=DEF[k];S.profile.start??=today();S.profile.goalAt??=today();S.misc.welcomed=1;save('profile','misc');return go(S.misc.editing?'myplan':'plan',undefined,{root:true})}draw(true)}
 Object.assign(ACT,{wBack(){if(S.misc.step>=0)step(-1)},wStart(){for(const k in DEF)S.profile[k]??=DEF[k];save('profile');step(1)},
   wPick(x){const q=QS[S.misc.step];if(q.m){let v=[...(wv()||[])];if(v.includes(x))v=v.filter(y=>y!==x);else{if(q.m>1&&v.length>=q.m)return toast(`Pick up to ${q.m}. Tap one to remove it.`);v.push(x)}wset(v)}else wset(x);draw()},
-  wDays(d){S.profile.days=+d;save('profile');draw()},wAi(a){S.profile.ai=a;save('profile');draw()},
+  wDays(d){S.profile.days=+d;save('profile');draw()},
   wAdd(){const v=U.$('#wa').value.trim().slice(0,30);if(!v)return;const c=wv()||[];if(!c.includes(v))wset([...c,v]);draw()},
   wSkip(){step(1)},wNext(){const t=U.$('#wt'),m=U.$('#wm');if(t)wset(t.value.trim().slice(0,40));if(m){const v=m.value.trim();if(v){if(!/^20\d\d-(0[1-9]|1[0-2])$/.test(v))return toast('Write it like 2027-04.');if(v<today().slice(0,7))return toast('That month is already over.');wset(v)}}step(1)}});
 export const dateOf=p=>/^\d{4}-\d\d$/.test(p?.date||'')?p.date+'-01':null;
